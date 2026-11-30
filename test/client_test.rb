@@ -16,7 +16,7 @@ class NfseNacionalClientTest < NfseNacional::TestCase
 
   test "revisão I1 lookup distingue rejeições e erros transitórios" do
     {403 => :rejected, 408 => :error, 429 => :error, 302 => :error}.each do |code, status|
-      stub_request(:get, "#{BASE}/dps/DPS123").to_return(status: code)
+      stub_request(:get, "#{BASE}/dps/123").to_return(status: code)
       assert_equal status, @client.consultar_dps("DPS123").status
     end
   end
@@ -150,9 +150,17 @@ class NfseNacionalClientTest < NfseNacional::TestCase
     end
   end
 
+  test "consulta DPS manda só os 42 caracteres do Id, sem o prefixo DPS" do
+    digits = "3550308" + "2" + "12345678000195" + "00001" + "000000000000042"
+    request = stub_request(:get, "#{BASE}/dps/#{digits}").to_return(status: 404)
+    assert_equal :not_found, @client.consultar_dps("DPS#{digits}").status
+    assert_equal :not_found, @client.consultar_dps(digits).status
+    assert_requested request, times: 2
+  end
+
   test "consulta 200 encontra chave 404 não encontra e demais respostas são erro" do
     [200, 404, 400, 500].each do |status|
-      stub_request(:get, "#{BASE}/dps/DPS123").to_return(status: status, body: JSON.generate(chaveAcesso: KEY))
+      stub_request(:get, "#{BASE}/dps/123").to_return(status: status, body: JSON.generate(chaveAcesso: KEY))
       result = @client.consultar_dps("DPS123")
       assert_equal({200 => :issued, 404 => :not_found, 400 => :rejected}.fetch(status, :error), result.status)
       if status == 200
@@ -210,7 +218,7 @@ class NfseNacionalClientTest < NfseNacional::TestCase
 
   test "produção usa as bases próprias e ambiente desconhecido é recusado" do
     client = NfseNacional::Client.new(certificado: @certificate, ambiente: :producao)
-    request = stub_request(:get, "https://sefin.nfse.gov.br/SefinNacional/dps/DPS123").to_return(status: 404)
+    request = stub_request(:get, "https://sefin.nfse.gov.br/SefinNacional/dps/123").to_return(status: 404)
     assert_equal :not_found, client.consultar_dps("DPS123").status
     assert_requested request
     assert_raises(KeyError) { NfseNacional::Client.new(certificado: @certificate, ambiente: :invalid) }
@@ -220,7 +228,7 @@ class NfseNacionalClientTest < NfseNacional::TestCase
     captured = nil
     original = Net::HTTP.method(:new)
     Net::HTTP.stub(:new, ->(*args) { captured = original.call(*args) }) do
-      stub_request(:get, "#{BASE}/dps/DPS123").to_return(status: 404)
+      stub_request(:get, "#{BASE}/dps/123").to_return(status: 404)
       client = NfseNacional::Client.new(certificado: @certificate, ambiente: :homologacao, open_timeout: 7, read_timeout: 31)
       client.consultar_dps("DPS123")
     end
@@ -257,7 +265,7 @@ class NfseNacionalClientTest < NfseNacional::TestCase
 
   test "produção usa a base própria e ambiente desconhecido é recusado" do
     client = NfseNacional::Client.new(certificado: @certificate, ambiente: :producao)
-    request = stub_request(:get, "https://sefin.nfse.gov.br/SefinNacional/dps/DPS123").to_return(status: 404)
+    request = stub_request(:get, "https://sefin.nfse.gov.br/SefinNacional/dps/123").to_return(status: 404)
     assert_equal :not_found, client.consultar_dps("DPS123").status
     assert_requested request
     assert_raises(KeyError) { NfseNacional::Client.new(certificado: @certificate, ambiente: :invalid) }

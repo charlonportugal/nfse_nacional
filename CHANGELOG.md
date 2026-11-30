@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- `Client#consultar_dps` manda só os 42 caracteres do Id da DPS, sem o prefixo `DPS`: desde novembro de 2026 a Sefin de homologação recusa o Id com prefixo (`E2400 - Identificador mal formado`), e a de produção aceita os dois formatos. Aceita o Id com ou sem o prefixo.
+
 ## 0.5.0
 
 - Endereço do tomador brasileiro: com CPF/CNPJ e `endereco: {municipio_ibge:, cep:, logradouro:, numero:, complemento:, bairro:}` completo, a DPS leva `toma/end` com `endNac` (`cMun`, `CEP`), `xLgr`, `nro`, `xCpl` (opcional) e `xBairro`, nos dois leiautes. Antes, só o tomador estrangeiro levava endereço.
