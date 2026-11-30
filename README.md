@@ -44,6 +44,7 @@ dps = NfseNacional::Dps.new(
   competencia: Date.new(2026, 10, 20), serie: "900", numero: "1", now: Time.now - 60,
   ver_aplic: "MeuApp-1"
 )
+# Opcional: servico[:informacoes_complementares] (até 2000 caracteres) vai em serv/infoCompl/xInfComp.
 
 client = NfseNacional::Client.new(
   certificado: certificado, ambiente: :homologacao, ver_aplic: "MeuApp-1"
