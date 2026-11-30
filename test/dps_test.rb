@@ -167,18 +167,19 @@ class NfseNacionalDpsTest < NfseNacional::TestCase
     NfseNacional::Schema.validate_dps!(xml, leiaute: :rtc)
     doc = Nokogiri::XML(xml).remove_namespaces!
     assert_equal "1.01", doc.root["versao"]
-    assert_equal %w[tpAmb dhEmi verAplic serie nDPS dCompet tpEmit finNFSe cLocEmi prest toma serv valores IBSCBS],
+    assert_equal %w[tpAmb dhEmi verAplic serie nDPS dCompet tpEmit finNFSe cLocEmi prest toma indDest serv valores IBSCBS],
       doc.at("infDPS").element_children.map(&:name)
     assert_equal %w[cTribNac cTribMun cNBS xDescServ], doc.at("cServ").element_children.map(&:name)
     assert_equal "0", doc.at("infDPS > finNFSe").text
-    assert_equal ["030101", "0", "000", "000001"], %w[cIndOp indDest CST cClassTrib].map { doc.at("IBSCBS #{it}").text }
+    assert_equal "0", doc.at("infDPS > indDest").text
+    assert_equal ["030101", "000", "000001"], %w[cIndOp CST cClassTrib].map { doc.at("IBSCBS #{it}").text }
   end
 
-  test "rtc é igual ao atual fora de versão, finNFSe, IBSCBS e posição do cNBS" do
+  test "rtc é igual ao atual fora de versão, finNFSe, indDest, IBSCBS e posição do cNBS" do
     atual = Nokogiri::XML(dps(ibs_cbs: IBS_CBS).to_xml)
     rtc = Nokogiri::XML(dps(ibs_cbs: IBS_CBS).to_xml(leiaute: :rtc))
     rtc.root["versao"] = "1.00"
-    rtc.xpath("//*[local-name()='finNFSe' or local-name()='IBSCBS']").each(&:remove)
+    rtc.xpath("//*[local-name()='finNFSe' or local-name()='IBSCBS' or local-name()='indDest']").each(&:remove)
     rtc.at_xpath("//*[local-name()='cServ']").add_child(rtc.at_xpath("//*[local-name()='cNBS']"))
     assert_equal atual.to_xml, rtc.to_xml
   end
@@ -190,6 +191,7 @@ class NfseNacionalDpsTest < NfseNacional::TestCase
       doc = Nokogiri::XML(xml).remove_namespaces!
       assert_nil doc.at("IBSCBS")
       assert_equal "0", doc.at("infDPS > finNFSe").text
+      assert_equal "0", doc.at("infDPS > indDest").text
     end
   end
 
@@ -255,10 +257,11 @@ class NfseNacionalDpsTest < NfseNacional::TestCase
     doc = Nokogiri::XML(xml).remove_namespaces!
     assert_equal "1.01", doc.root["versao"]
     names = doc.at("infDPS").element_children.map(&:name)
-    assert_equal %w[tpAmb dhEmi verAplic serie nDPS dCompet tpEmit finNFSe cLocEmi prest toma serv valores IBSCBS], names
+    assert_equal %w[tpAmb dhEmi verAplic serie nDPS dCompet tpEmit finNFSe cLocEmi prest toma indDest serv valores IBSCBS], names
     assert_equal "0", doc.at("infDPS > finNFSe").text
-    assert_equal %w[cIndOp indDest valores], doc.at("IBSCBS").element_children.map(&:name)
-    assert_equal ["030101", "0", "000", "000001"], %w[cIndOp indDest CST cClassTrib].map { doc.at("IBSCBS #{it}").text }
+    assert_equal %w[cIndOp valores], doc.at("IBSCBS").element_children.map(&:name)
+    assert_equal "0", doc.at("infDPS > indDest").text
+    assert_equal ["030101", "000", "000001"], %w[cIndOp CST cClassTrib].map { doc.at("IBSCBS #{it}").text }
     assert_equal %w[CST cClassTrib], doc.at("IBSCBS > valores > trib").element_children.map(&:name)
     assert_equal %w[cTribNac cTribMun cNBS xDescServ], doc.at("cServ").element_children.map(&:name)
   end
@@ -268,11 +271,11 @@ class NfseNacionalDpsTest < NfseNacional::TestCase
     assert_equal %w[cTribNac cTribMun xDescServ cNBS], atual.at("cServ").element_children.map(&:name)
   end
 
-  test "rtc é igual ao atual fora de versão, finNFSe, IBSCBS e a posição do cNBS (cópia alternativa)" do
+  test "rtc é igual ao atual fora de versão, finNFSe, indDest, IBSCBS e a posição do cNBS (cópia alternativa)" do
     atual = Nokogiri::XML(dps(ibs_cbs: IBS_CBS).to_xml)
     rtc = Nokogiri::XML(dps(ibs_cbs: IBS_CBS).to_xml(leiaute: :rtc))
     rtc.root["versao"] = "1.00"
-    rtc.xpath("//*[local-name()='finNFSe' or local-name()='IBSCBS']").each(&:remove)
+    rtc.xpath("//*[local-name()='finNFSe' or local-name()='IBSCBS' or local-name()='indDest']").each(&:remove)
     rtc_nbs = rtc.at_xpath("//*[local-name()='cNBS']")
     rtc.at_xpath("//*[local-name()='xDescServ']").add_next_sibling(rtc_nbs)
     assert_equal atual.to_xml, rtc.to_xml
