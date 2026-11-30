@@ -39,8 +39,9 @@ module NfseNacional
         payload: {dpsXmlGZipB64: gzip_base64(signed)})
     end
 
+    # A Sefin de homologação recusa o Id com o prefixo "DPS" (E2400, desde 11/2026); as duas aceitam só os 42 caracteres.
     def consultar_dps(dps_id)
-      perform("/dps/#{URI.encode_uri_component(dps_id)}", lookup: true)
+      perform("/dps/#{URI.encode_uri_component(dps_id.to_s.delete_prefix("DPS"))}", lookup: true)
     end
 
     def consultar_nfse(access_key)
