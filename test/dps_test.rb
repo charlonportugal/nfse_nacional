@@ -343,6 +343,32 @@ class NfseNacionalDpsTest < NfseNacional::TestCase
       competencia: Date.new(2026, 11, 3), serie: "900", numero: "12345", now: Time.utc(2026, 11, 3, 12))
   end
 
+  test "informações complementares vão em serv/infoCompl/xInfComp, por último, nos dois leiautes" do
+    info = "Sessões realizadas em 03/11, 10/11, 17/11 e 24/11/2026."
+    servico = @attributes[:servico].merge(informacoes_complementares: "  #{info}\n")
+    {atual: nil, rtc: IBS_CBS}.each do |leiaute, ibs_cbs|
+      xml = dps(servico: servico, ibs_cbs: ibs_cbs).to_xml(leiaute: leiaute)
+      NfseNacional::Schema.validate_dps!(xml, leiaute: leiaute)
+      doc = Nokogiri::XML(xml).remove_namespaces!
+      assert_equal "infoCompl", doc.at("serv").element_children.last.name
+      assert_equal info, doc.at("serv/infoCompl/xInfComp").text
+    end
+  end
+
+  test "informações complementares em branco não geram o grupo" do
+    [nil, "", "  \n "].each do |info|
+      xml = dps(servico: @attributes[:servico].merge(informacoes_complementares: info)).to_xml(leiaute: :rtc)
+      assert_nil Nokogiri::XML(xml).remove_namespaces!.at("infoCompl")
+    end
+  end
+
+  test "informações complementares acima de 2000 caracteres levantam erro claro" do
+    servico = @attributes[:servico].merge(informacoes_complementares: "a" * 2001)
+    error = assert_raises(ArgumentError) { dps(servico: servico) }
+    assert_equal "As informações complementares passam de 2000 caracteres", error.message
+    assert_nothing_raised { dps(servico: servico.merge(informacoes_complementares: "a" * 2000)).to_xml(leiaute: :rtc) }
+  end
+
   def dps(**overrides)
     NfseNacional::Dps.new(**@attributes.merge(overrides))
   end

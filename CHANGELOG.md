@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+
+- Informações complementares: `servico[:informacoes_complementares]` vai em `serv/infoCompl/xInfComp`, nos dois leiautes. Os espaços das pontas são tirados; vazio ou só espaços não gera o grupo. Mais de 2000 caracteres (o limite do `TSDescInfCompl`) levanta `ArgumentError` ao criar a DPS. O DANFSe da gem `danfse` já mostra o campo como "Inf. Cont.".
+- Testado na homologação em 30/11/2026: DPS com `xInfComp` autorizada (a NFS-e devolve o campo) e cancelada.
+
 ## 0.6.0
 
 - **Leiaute `:rtc` no XSD da produção restrita de 24/11/2026** (NT 009 v1.01). Desde então a homologação da Sefin recusa a DPS anterior com `E1235 ... invalid child element 'serv' ... expected: 'indDest'`.

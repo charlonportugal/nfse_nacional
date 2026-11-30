@@ -8,6 +8,8 @@ module NfseNacional
     IBS_CBS_KEYS = %i[c_ind_op cst c_class_trib].freeze
     # cIndOp é opcional no XSD 1.01; a Sefin recusa (E0859) quando a operação não tem tributação IBS/CBS (ex.: CST 410, exportação).
     IBS_CBS_REQUIRED_KEYS = %i[cst c_class_trib].freeze
+    # xInfComp (TSDescInfCompl): até 2000 caracteres nos dois leiautes.
+    INFORMACOES_COMPLEMENTARES_MAX = 2000
 
     def initialize(ambiente:, prestador:, tomador:, servico:, valores:, competencia:, serie:, numero:,
       versao: "1.00", ver_aplic: NfseNacional::VER_APLIC, tp_emit: "1", now: Time.now, ibs_cbs: nil)
@@ -24,6 +26,10 @@ module NfseNacional
       @tp_emit = tp_emit
       @now = now
       @ibs_cbs = ibs_cbs
+      @informacoes_complementares = servico[:informacoes_complementares].to_s.strip
+      if @informacoes_complementares.length > INFORMACOES_COMPLEMENTARES_MAX
+        raise ArgumentError, "As informações complementares passam de #{INFORMACOES_COMPLEMENTARES_MAX} caracteres"
+      end
 
       if foreign_tomador? && blank_string?(tomador[:nome])
         raise ArgumentError, "Tomador incompleto: informe o nome do tomador estrangeiro"
@@ -175,6 +181,11 @@ module NfseNacional
                   xml.mecAFComexT ext[:mec_tomador]
                   xml.movTempBens ext[:mov_temp_bens]
                   xml.mdic ext[:mdic]
+                end
+              end
+              unless @informacoes_complementares.empty?
+                xml.infoCompl do
+                  xml.xInfComp @informacoes_complementares
                 end
               end
             end
