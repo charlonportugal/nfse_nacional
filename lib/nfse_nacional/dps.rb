@@ -62,7 +62,7 @@ module NfseNacional
     # de 2027 (Ato Conjunto RFB/CGIBS nº 7/2026). Quem decide se ele é obrigatório é quem emite.
     def ibs_cbs_blank? = @ibs_cbs.to_h.values.all? { |value| value.to_s.strip.empty? }
 
-    # :rtc é o leiaute que a homologação exige desde 19/10/2026 (finNFSe e grupo IBSCBS, NT 009);
+    # :rtc é o leiaute da NT 009 v1.01 (XSD da produção restrita de 24/11/2026: finNFSe, indDest no infDPS, IBSCBS);
     # :atual é o de produção até ela virar.
     def to_xml(leiaute: :atual)
       raise ArgumentError, "Leiaute desconhecido: #{leiaute.inspect}" unless LEIAUTES.include?(leiaute)
@@ -144,6 +144,9 @@ module NfseNacional
                 xml.email @tomador[:email].to_s.strip unless blank_string?(@tomador[:email])
               end
             end
+            # NT 009 v1.01, item 2.11 (XSD de 24/11/2026): indDest saiu do IBSCBS para o infDPS, logo depois do
+            # tomador, e é obrigatório mesmo sem o grupo IBSCBS. 0 = o destinatário é o próprio tomador.
+            xml.indDest "0" if rtc
             xml.serv do
               xml.locPrest do
                 if @servico[:pais_prestacao]
@@ -166,7 +169,8 @@ module NfseNacional
                   xml.mdPrestacao ext[:modo_prestacao]
                   xml.vincPrest ext[:vinculo]
                   xml.tpMoeda ext[:moeda]
-                  xml.vServMoeda format_decimal(ext[:valor_moeda])
+                  # O XSD de 24/11/2026 tirou o vServMoeda do comExt (o valor vai só em vServ, em reais).
+                  xml.vServMoeda format_decimal(ext[:valor_moeda]) unless rtc
                   xml.mecAFComexP ext[:mec_prestador]
                   xml.mecAFComexT ext[:mec_tomador]
                   xml.movTempBens ext[:mov_temp_bens]
@@ -226,7 +230,6 @@ module NfseNacional
               xml.IBSCBS do
                 c_ind_op = @ibs_cbs[:c_ind_op].to_s.strip
                 xml.cIndOp c_ind_op unless c_ind_op.empty?
-                xml.indDest "0"
                 xml.valores do
                   xml.trib do
                     xml.CST @ibs_cbs[:cst].to_s

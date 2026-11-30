@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+- **Leiaute `:rtc` no XSD da produção restrita de 24/11/2026** (NT 009 v1.01). Desde então a homologação da Sefin recusa a DPS anterior com `E1235 ... invalid child element 'serv' ... expected: 'indDest'`.
+  - `indDest` saiu do grupo `IBSCBS` e vai no `infDPS`, logo depois do `toma` (item 2.11 da NT). É obrigatório mesmo sem o grupo `IBSCBS`, então a DPS do Simples sem IBS/CBS também o leva. A gem manda sempre `0` (o destinatário é o próprio tomador).
+  - O `comExt` perdeu o `vServMoeda`: no `:rtc`, `comercio_exterior[:valor_moeda]` é ignorado (o leiaute `:atual` continua mandando).
+  - O `mdPrestacao` mudou de significado: 3 agora é "Movimento Temporário de Pessoas Físicas", 4 é "Consumo no Exterior" e 5 é novo ("Consumo concomitante"). Antes, 3 era "Presença Comercial no Exterior" e 4 era "Movimento Temporário". Quem manda 3 ou 4 precisa rever o código; 1 (transfronteiriço) e 2 não mudaram.
+- Testado na homologação em 30/11/2026: DPS sem `IBSCBS` e com `IBSCBS` (cIndOp 030101, CST 000, cClassTrib 000001, com NBS) autorizadas e canceladas.
+
 ## 0.5.1
 
 - `Client#consultar_dps` manda só os 42 caracteres do Id da DPS, sem o prefixo `DPS`: desde novembro de 2026 a Sefin de homologação recusa o Id com prefixo (`E2400 - Identificador mal formado`), e a de produção aceita os dois formatos. Aceita o Id com ou sem o prefixo.

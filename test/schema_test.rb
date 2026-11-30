@@ -24,6 +24,15 @@ class NfseNacionalSchemaTest < NfseNacional::TestCase
     assert_raises(NfseNacional::Schema::Invalid) { NfseNacional::Schema.validate_dps!(fin_inside, leiaute: :rtc) }
   end
 
+  test "leiaute rtc exige indDest no infDPS e o recusa dentro do IBSCBS (XSD de 24/11/2026)" do
+    xml = fixture("dps_rtc_homologacao.xml")
+    without = xml.sub("<indDest>0</indDest>", "")
+    error = assert_raises(NfseNacional::Schema::Invalid) { NfseNacional::Schema.validate_dps!(without, leiaute: :rtc) }
+    assert_match(/indDest/, error.message)
+    inside = without.sub("<cIndOp>030101</cIndOp>", "<cIndOp>030101</cIndOp><indDest>0</indDest>")
+    assert_raises(NfseNacional::Schema::Invalid) { NfseNacional::Schema.validate_dps!(inside, leiaute: :rtc) }
+  end
+
   test "leiaute rtc segue o padrão oficial de série: até 89999" do
     xml = fixture("dps_rtc_homologacao.xml")
     assert_nothing_raised { NfseNacional::Schema.validate_dps!(xml.sub("<serie>900</serie>", "<serie>49999</serie>"), leiaute: :rtc) }

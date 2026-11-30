@@ -32,6 +32,14 @@ class NfseNacionalDpsExportTest < NfseNacional::TestCase
     assert_nothing_raised { NfseNacional::Schema.validate_dps!(xml, leiaute: :rtc) }
   end
 
+  test "exportação no rtc: comExt sem vServMoeda (XSD de 24/11/2026) e indDest no infDPS" do
+    xml = NfseNacional::Dps.new(**export_attributes, ibs_cbs: {cst: "410", c_class_trib: "410004"}).to_xml(leiaute: :rtc)
+    doc = Nokogiri::XML(xml).tap(&:remove_namespaces!)
+    assert_equal %w[mdPrestacao vincPrest tpMoeda mecAFComexP mecAFComexT movTempBens mdic],
+      doc.at("serv/comExt").element_children.map(&:name)
+    assert_equal "0", doc.at("infDPS/indDest").text
+  end
+
   test "exportação imune (CST 410) sai sem cIndOp quando ele vem em branco" do
     xml = NfseNacional::Dps.new(**export_attributes, ibs_cbs: {c_ind_op: "", cst: "410", c_class_trib: "410004"})
       .to_xml(leiaute: :rtc)
